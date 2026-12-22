@@ -1,0 +1,42 @@
+name: Pronoun Converter CI
+
+on:
+  push:
+    paths:
+      - "pronoun-converter/**"
+      - ".github/workflows/pronoun-converter.yml"
+  pull_request:
+    paths:
+      - "pronoun-converter/**"
+      - ".github/workflows/pronoun-converter.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: pronoun-converter
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.9", "3.12", "3.14"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Syntax check
+        run: python -m py_compile pronoun_converter.py
+
+      - name: Built-in selftest
+        run: python pronoun_converter.py --selftest
