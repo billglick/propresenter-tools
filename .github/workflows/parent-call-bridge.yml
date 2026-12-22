@@ -1,0 +1,42 @@
+name: Parent Call Bridge CI
+
+on:
+  push:
+    paths:
+      - "parent-call-bridge/**"
+      - ".github/workflows/parent-call-bridge.yml"
+  pull_request:
+    paths:
+      - "parent-call-bridge/**"
+      - ".github/workflows/parent-call-bridge.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: parent-call-bridge
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.9", "3.12", "3.14"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Syntax check
+        run: python -m py_compile parent_call_bridge.py
+
+      - name: Built-in selftest
+        run: python parent_call_bridge.py --selftest
