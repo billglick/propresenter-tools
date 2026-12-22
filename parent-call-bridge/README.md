@@ -1,9 +1,8 @@
 # ProPresenter Tools — Parent Call: texted code → ProPresenter
 
 Part of **ProPresenter Tools**, Bill's ProPresenter utilities for
-Vineyard production. The other tool in this folder is the
-ProPresenter Tools now-playing bridge (formerly SongProp), which
-shows the current Spotify song as an overlay; this one shows
+Vineyard production. Each tool lives in its own folder in this
+repository (see the README at the repository root); this one shows
 **parent call codes** from the children's ministry.
 
 **How it works:** a parent or children's-ministry worker texts a

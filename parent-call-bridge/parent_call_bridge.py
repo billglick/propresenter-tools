@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """ProPresenter Tools — Parent Call bridge: texted code -> ProPresenter.
 
-Part of ProPresenter Tools (the now-playing bridge in this folder,
-formerly SongProp, is the other tool). A parent or children's-ministry
+Part of ProPresenter Tools (each tool lives in its own folder in
+this repo; see the README at the repository root). A parent or children's-ministry
 worker texts a short code (3-4 letters or digits) to a phone
 number; this bridge
 extracts the code and triggers a ProPresenter Message that shows the
@@ -33,7 +33,7 @@ Usage:
 
 Configuration lives in parent-call-config.json next to this script;
 copy parent-call-config.example.json and fill it in. See
-PARENT_CALL_README.md.
+README.md.
 """
 
 import email
@@ -83,12 +83,12 @@ def load_config(path=CONFIG_PATH):
             f"{os.path.basename(path)} not found. Copy "
             "parent-call-config.example.json to parent-call-config.json "
             "next to this script and fill it in (see "
-            "PARENT_CALL_README.md).")
+            "README.md).")
     with open(path) as f:
         cfg = json.load(f)
     if not cfg.get("propresenter_port"):
         sys.exit("config is missing 'propresenter_port' "
-                 "(see PARENT_CALL_README.md).")
+                 "(see README.md).")
     cfg.setdefault("propresenter_host", "127.0.0.1")
     cfg.setdefault("message_name", "Parent Call")
     cfg.setdefault("code_token", "Code")
@@ -151,7 +151,7 @@ class ProPresenter:
         raise RuntimeError(
             f"No ProPresenter message named '{self.cfg['message_name']}'. "
             f"Messages found: {names}. Create it in ProPresenter (see "
-            f"PARENT_CALL_README.md) or fix 'message_name' in the config.")
+            f"README.md) or fix 'message_name' in the config.")
 
     def show(self, code):
         tokens = [{"name": self.cfg["code_token"],
@@ -379,7 +379,7 @@ def run_imap_poller(cfg, bridge):
     for key in ("imap_user", "imap_password"):
         if not cfg.get(key):
             sys.exit(f"source 'imap' needs '{key}' in the config "
-                     f"(see PARENT_CALL_README.md).")
+                     f"(see README.md).")
     log(f"IMAP polling {cfg['imap_host']} folder "
         f"{cfg['imap_folder']} every {cfg['imap_poll_seconds']}s.")
     while not bridge.stop_event.is_set():
