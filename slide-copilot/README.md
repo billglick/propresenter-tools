@@ -15,18 +15,28 @@ thing?
 
 ## Run it
 
+From the repository root (or from this folder — both work):
+
 ```
-python3 slide_copilot.py --demo       # the scripted service
-python3 slide_copilot.py --selftest   # the built-in checks
+python3 slide-copilot/slide_copilot.py --demo      # the scripted service
+python3 slide-copilot/slide_copilot.py --selftest  # the built-in checks
+```
+
+The test suite lives here too — run it from this folder:
+
+```
+python3 -m unittest discover -v
 ```
 
 `--demo` prints the operator display as the service unfolds and
 writes `copilot-demo-report.md`: a timeline of every heard line, the
 co-pilot's read, its suggestion, and whether it was right. The demo
 library in `copilot-library/` holds four short sample songs written
-for this prototype (one line per slide). Song files use the same
-plain-text format as the Pronoun Converter; the title comes from the
-file name.
+for this prototype (one line per slide). Song files are plain text:
+a section label on its own line (ending in ":" or "]"), then one
+lyric line per slide; the title comes from the file name. A lyric
+line should not itself end in ":" or "]" — those characters mark a
+section label.
 
 The demo service, in order: Song A plays straight (predictions
 land), the band **skips from the Chorus to the Bridge** (jump
@@ -63,10 +73,13 @@ Result: 20 lines, 20 read correctly, 0 false alarms.
   same song — the band skipped Verse 2, repeated the chorus, went
   straight to the bridge — is reported as a jump to that slide,
   named by section.
-- **Library recognition (song switches).** A line matching a
-  different song better than the current song (by a margin) starts a
-  **watch**. Only a **second consecutive line** pointing at the same
-  other song becomes a suggestion: "Open *Song* — *Section*, slide
+- **Library recognition (song switches).** The current song has
+  priority: a line that still matches it confidently is read within
+  that song, as on-track or a jump. Only once the current song no
+  longer matches can a line matching a different song better than the
+  current song (by a margin) start a **watch**. Only a **second
+  consecutive line** pointing at the same other song becomes a
+  suggestion: "Open *Song* — *Section*, slide
   *N*." One line is never enough — not a distinctive line, and
   certainly not a generic one. If two songs match equally well (the
   identical generic line in both), the evidence is ambiguous and the
@@ -124,6 +137,11 @@ the band returns).
 - **No timing model.** The prototype reacts line by line; it does
   not yet use *when* lines arrive (a long pause, a repeated vamp) as
   evidence.
+- **First occurrence wins.** A heard line is matched to the *first*
+  slide it fits. If a song repeats an identical line on several
+  slides (a chorus written out twice), a repeat reads as the first
+  pass, and the slide numbers after it point at the first copy.
+  Position-aware tie-breaking lands with the real-library milestone.
 
 ## Roadmap to the real version
 
@@ -139,7 +157,7 @@ the band returns).
    presentation to seed its position, shows its suggestions in a
    booth window, and — only when the operator confirms — triggers
    the suggested slide or presentation through the network API
-   (ProPresenter 7.9+), the same API the other tools in this folder
+   (ProPresenter 7.9+), the same API the other tools in this repo
    use.
 5. **Auto-advance stays opt-in and unbuilt.** If it ever ships, it
    ships per-song, at high confidence only, never mid-last-line,

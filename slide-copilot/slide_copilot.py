@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """ProPresenter Tools — Slide Co-Pilot (assist-mode prototype).
 
-Part of ProPresenter Tools (see now_playing_bridge.py,
-parent_call_bridge.py and pronoun_converter.py in this folder).
+Part of ProPresenter Tools (see the README.md at the repository root
+— each tool lives in its own folder in this repo).
 
 The co-pilot is a companion for the ProPresenter operator. It listens
 to what is being sung, works out where the band actually is, and
@@ -14,7 +14,7 @@ THIS IS A SIMULATION PROTOTYPE. There is no audio and no ProPresenter
 connection. The matcher brain is fed scripted lyric lines (the
 `--demo` service below, or the `--selftest` checks) so the matching
 logic can be proven before anyone wires it to a microphone. The
-roadmap to the real version is in COPILOT_README.md.
+roadmap to the real version is in README.md in this folder.
 
 How the matcher works, in brief:
 
@@ -30,13 +30,15 @@ How the matcher works, in brief:
     to clear MATCH_THRESHOLD.
   * The co-pilot tracks the current song and slide. A heard line that
     matches the current or next slide is ON TRACK. One that matches a
-    different slide of the same song is a JUMP. One that matches a
-    different song better than the current song starts a switch
-    watch; only a SECOND consecutive line pointing at the same other
-    song turns the watch into a SONG SWITCH suggestion — one shared
-    generic line can never trigger a song switch on its own. A line
-    that matches nothing confidently is reported UNRECOGNIZED rather
-    than guessed at.
+    different slide of the same song is a JUMP. A line that still
+    matches the current song confidently is read within that song;
+    only once the current song no longer matches can a line matching
+    a different song better than the current song (by a margin) start
+    a switch watch — and only a SECOND consecutive line pointing at
+    the same other song turns the watch into a SONG SWITCH suggestion,
+    so one shared generic line can never trigger a song switch on its
+    own. A line that matches nothing confidently is reported
+    UNRECOGNIZED rather than guessed at.
 
 Standard library only: any Mac or Windows machine with Python 3.9+
 can run it, nothing to install.
@@ -48,12 +50,14 @@ Usage:
     python3 slide_copilot.py --selftest
         run the built-in checks
 
-Library format: one .txt file per song in the library folder, same
-plain-text format as the pronoun converter: section labels on their
-own line ("Verse 1:", "Chorus:", "[Bridge]"), slides separated by
-blank lines. In this prototype each lyric line is one slide. The
-song's title comes from the file name ("you-never-let-me-go.txt" ->
-"You Never Let Me Go").
+Library format: one .txt file per song in the library folder. A
+section label is a short name on its own line, ending in ":" or "]"
+("Verse 1:", "Chorus:", "[Bridge]"). Every other non-blank line is a
+lyric slide; slides are separated by blank lines. Because a trailing
+":" or "]" is what marks a label, lyric lines should not end in those
+characters (they would be read as a section name instead). In this
+prototype each lyric line is one slide. The song's title comes from
+the file name ("you-never-let-me-go.txt" -> "You Never Let Me Go").
 """
 
 import argparse
@@ -160,6 +164,13 @@ class Library:
         and by the selftest, which builds its library in memory."""
         songs = [parse_song_text(title_from_filename(name), text)
                  for name, text in sorted(texts.items())]
+        for song in songs:
+            if not song.slides:
+                sys.stderr.write(
+                    "warning: song '%s' has no lyric slides — check "
+                    "the file format (a section label ends in ':' or "
+                    "']'; every other non-blank line is a lyric "
+                    "slide)\n" % song.title)
         return cls(songs)
 
     @classmethod
@@ -168,7 +179,7 @@ class Library:
         for name in sorted(os.listdir(folder)):
             if name.lower().endswith(".txt"):
                 with open(os.path.join(folder, name),
-                          encoding="utf-8") as fh:
+                          encoding="utf-8-sig") as fh:
                     texts[name] = fh.read()
         if not texts:
             raise ValueError("no .txt song files in %s" % folder)
@@ -319,7 +330,14 @@ class Copilot:
 
     def confirm_switch(self, event):
         """The operator pressed the button: open the suggested song
-        at the suggested slide."""
+        at the suggested slide. Only a switch suggestion may be
+        confirmed — this is the assist-mode safety invariant: the
+        co-pilot suggests, the operator confirms, and only a real
+        suggestion can be confirmed."""
+        if event.kind != "switch":
+            raise ValueError(
+                "confirm_switch requires a 'switch' event, got '%s'"
+                % event.kind)
         self.song = event.slide.song
         self.position = event.slide.index
         self._clear_pending()
@@ -417,7 +435,7 @@ def run_demo(library):
     copilot = Copilot(library, library.song(A))
     rows = []
     stats = dict(lines=0, correct=0, jumps=0, switches=0,
-                 false_alarms=0, unrecognized=0)
+                 switches_confirmed=0, false_alarms=0, unrecognized=0)
     for entry in DEMO_FEED:
         stats["lines"] += 1
         event = copilot.hear(entry["line"])
@@ -427,6 +445,7 @@ def run_demo(library):
             stats["switches"] += 1
             if event.slide.song.title == entry["song"]:
                 copilot.confirm_switch(event)
+                stats["switches_confirmed"] += 1
                 action = "operator confirms: song opened"
             else:
                 stats["false_alarms"] += 1
@@ -437,6 +456,17 @@ def run_demo(library):
             if event.slide.song.title != entry["song"]:
                 stats["false_alarms"] += 1
                 correct = False
+        if event.kind == "candidate" and entry["song"] is not None:
+            # A candidate must name the song the band is really
+            # heading to; one pointing at the wrong song is a false
+            # alarm, not a correct read. (A "watch" is only produced
+            # when the evidence is genuinely ambiguous between songs,
+            # so the kind check above already asserts the ambiguity;
+            # there is no single correct song for a watch to name.)
+            if event.slide.song.title != entry["song"]:
+                stats["false_alarms"] += 1
+                correct = False
+                action = "candidate names the wrong song"
         if event.kind == "unrecognized":
             stats["unrecognized"] += 1
         if correct:
@@ -521,8 +551,16 @@ def write_demo_report(rows, stats, path):
     out.append("- Heard lines: %d" % stats["lines"])
     out.append("- Read correctly: %d" % stats["correct"])
     out.append("- Jumps within a song caught: %d" % stats["jumps"])
-    out.append("- Song switch suggestions: %d (all confirmed by the "
-               "operator)" % stats["switches"])
+    switches = stats["switches"]
+    confirmed = stats.get("switches_confirmed", switches)
+    rejected = switches - confirmed
+    if rejected == 0:
+        out.append("- Song switch suggestions: %d (all confirmed by "
+                   "the operator)" % switches)
+    else:
+        out.append("- Song switch suggestions: %d (%d confirmed, "
+                   "%d rejected by the operator)"
+                   % (switches, confirmed, rejected))
     out.append("- False alarms: %d" % stats["false_alarms"])
     out.append("- Unrecognized lines held without guessing: %d"
                % stats["unrecognized"])
@@ -660,12 +698,45 @@ def main(argv=None):
                              "script)")
     args = parser.parse_args(argv)
 
+    # Keep the operator display printable even on a console whose
+    # encoding cannot represent every glyph (e.g. Windows with output
+    # redirected to a file, which falls back to the ANSI code page):
+    # replace un-encodable characters instead of crashing. On a UTF-8
+    # terminal this is a no-op and the glyphs are unchanged.
+    try:
+        sys.stdout.reconfigure(errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
     here = os.path.dirname(os.path.abspath(__file__))
     if args.selftest:
+        if args.library is not None:
+            sys.stderr.write(
+                "error: --library cannot be combined with --selftest; "
+                "the built-in checks run against the bundled "
+                "copilot-library\n")
+            return 2
         return run_selftest()
     if args.demo:
-        library = Library.from_folder(
-            args.library or os.path.join(here, "copilot-library"))
+        lib_path = args.library or os.path.join(here, "copilot-library")
+        try:
+            library = Library.from_folder(lib_path)
+        except OSError as exc:
+            sys.stderr.write(
+                "error: cannot read library folder '%s': %s\n"
+                % (lib_path, exc))
+            return 2
+        except ValueError as exc:
+            sys.stderr.write("error: %s\n" % exc)
+            return 2
+        try:
+            library.song(A)
+        except KeyError:
+            sys.stderr.write(
+                "error: the demo needs the song '%s' in the library; "
+                "found: %s\n"
+                % (A, ", ".join(sorted(s.title for s in library.songs))))
+            return 2
         rows, stats = run_demo(library)
         print_demo(rows, stats)
         report = args.report or os.path.join(
