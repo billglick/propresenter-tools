@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """ProPresenter Tools — Pronoun converter: third-person lyrics -> "You".
 
-Part of ProPresenter Tools (see now_playing_bridge.py and
-parent_call_bridge.py in this folder). Worship lyrics often sing ABOUT
+Part of ProPresenter Tools (each tool lives in its own folder in
+this repo; see the README at the repository root). Worship lyrics often sing ABOUT
 God in the third person ("He is good", "His love endures"). Some
 churches prefer to sing TO God in the second person ("You are good",
 "Your love endures"). This tool converts a plain-text lyrics file to
@@ -32,7 +32,7 @@ Usage:
 Input format: plain text, one block of lines per slide/section,
 blocks separated by blank lines. Section labels on their own line
 ("Verse 1:", "Chorus:", "[Bridge]") are preserved untouched.
-See PRONOUN_README.md for the full rules table.
+See README.md for the full rules table.
 """
 
 import argparse
