@@ -1,78 +1,49 @@
-# ProPresenter Tools — project context for Claude
+# Slide Co-Pilot — context for Claude
 
-**This repository is the single source of truth for the ProPresenter Tools
-project** (Bill's instruction, 2026-12-22). All project documentation, context,
-and planning live here, in this repo, on the branch they belong to. Older
-copies elsewhere (local notes, Google Drive) are archives and may be stale.
+Part of **ProPresenter Tools**. Project-wide context is in `CLAUDE.md` on
+`main`; planning is in `PLANNING.md` on `main`. The repo is the project's
+source of truth — pull `main` and the `dev/*` branches before working.
 
-**Before doing any work on this project, pull `main` and every `dev/*`
-branch and read the `CLAUDE.md` on `main` plus the `CLAUDE.md` on the branch
-you are working in.** Bill updates code in these branches himself; never rely
-on a remembered or local copy of a file when the repo has it.
+## What it is
 
-## What this project is
+Bill's idea (2026-12-20): a live-listening assistant for the ProPresenter
+operator. It listens to a board/vocal feed, transcribes near-real-time, and
+matches what is sung or said against the slide text to:
 
-A collection of small utilities that connect other systems to
-[ProPresenter](https://renewedvision.com/propresenter/) for live church
-production at The Vineyard Church of Central Illinois (Urbana), where Bill
-volunteers on the production crew. ProPresenter has no plugin SDK, so every
-tool lives outside the app and drives it through ProPresenter's official
-network API (7.9+; docs at renewedvision.com/propresenter/api).
+- anticipate the next slide in songs and sermons;
+- match against **every** slide in a song, so a band jump (verse 2 straight
+  to the bridge, an unplanned chorus repeat) is detected and pointed to;
+- recognize a song the band starts that is **not in the playlist** — the
+  church's whole song library is pre-indexed at slide level, and the
+  co-pilot surfaces a one-click "open this song at this slide" card, with
+  the current song one click back.
 
-Design stance across all tools: small, single-purpose, conservative. Tools
-suggest or display; a human operator stays in control of what reaches the
-screen. All prototypes are Python 3, standard library only, and credentials
-and real configs stay out of version control (see `.gitignore` on the
-branches).
+**Assist mode first** is the standing design stance: the co-pilot suggests,
+the operator confirms and advances. Auto-advance is a possible later step
+with guardrails (high confidence only, never mid-last-line, instant manual
+override).
 
-## Branch map
+## The prototype
 
-- `main` — umbrella README plus this file and `PLANNING.md`. Tools merge here
-  when they are ready to use.
-- `dev/now-playing-bridge` — Now Playing Bridge: polls the booth Spotify
-  account's currently-playing track and fills a ProPresenter Message's
-  {Title}/{Artist} tokens for the pre/post-service announcement loop.
-- `dev/parent-call-bridge` — Parent Call Bridge: a parent or children's
-  worker texts a pickup code to a number; the bridge shows it in a
-  ProPresenter Message for two minutes.
-- `dev/slide-copilot` — Slide Co-Pilot: listens to what is actually being
-  sung or said, matches it against the slide library, and suggests the next
-  slide, catches unplanned jumps, and recognizes songs started outside the
-  playlist. Assist mode first.
-- `dev/pronoun-converter` — Pronoun Converter: converts a song's lyrics from
-  third person ("He is good") to second person ("You are good") with verb
-  agreement, producing a reviewed "You" version as a second arrangement.
-  Does not talk to ProPresenter.
+- `slide_copilot.py`, Python 3, standard library only — a **simulation**:
+  a scripted lyric feed, no audio, no ProPresenter connection yet.
+- The matcher uses IDF distinctiveness weighting (generic lines like
+  "hallelujah" carry little weight), a weighted-share score (threshold
+  0.50), a switch margin of 0.15, and a 2-consecutive-line rule before
+  suggesting a song switch.
+- Self-test passes 10/10. The demo (`copilot-demo-report.md`) ran 20 lines:
+  2 jumps caught, 2 song-switch suggestions confirmed, 0 false alarms, 1
+  ad-lib correctly held as unrecognized. `copilot-library/` holds the 4
+  original demo songs.
 
-Each `dev/*` branch carries that tool's code in its own folder
-(`slide-copilot/`, `now-playing-bridge/`, `parent-call-bridge/`,
-`pronoun-converter/`): the tool's `README.md`, its script, its config
-example and sample files, its tests, and its `CLAUDE.md` with the tool's
-design decisions, current state, and next steps — read it before touching
-that tool. The repository root holds the umbrella `README.md`, this file,
-`PLANNING.md`, and `.gitignore`; each tool's CI lives in
-`.github/workflows/<tool>.yml`, scoped to that tool's folder.
+## Honest limits and next step
 
-## Status snapshot (2026-12-22)
-
-All four tools exist as working prototypes, each self-tested against mocks
-or scripted input. **None has been tested against the church's actual
-ProPresenter install or accounts yet** — that is the main open work; see
-`PLANNING.md` for the per-tool setup checklists and open decisions.
-
-Bill began updating the code in these branches himself on 2026-12-22; the
-repo, not any assistant's notes, is where current state lives.
-
-## History in brief
-
-- Started 2026-12-14 as "SongProp," a now-playing overlay only.
-- Renamed to **ProPresenter Tools** on 2026-12-20 when the project grew past
-  one tool.
-- Repo created 2026-12-21 under Bill's own GitHub account (not an
-  organization), README-only `main` plus seeded dev branches. The Pronoun
-  Converter got its branch on 2026-12-22.
-- Direction note: Bill is interested in tools that integrate ProPresenter
-  with other apps and systems. A long brainstorm list of integration ideas
-  was presented on 2026-12-20 and did not resonate with him — do not
-  re-pitch it. The pronoun converter and slide co-pilot were his own ideas
-  and are the direction he chose.
+- Sung-lyrics transcription accuracy is the unproven part. The ears are
+  the next build: Apple Speech framework on-device (free; preferred first
+  on a Mac booth machine, via a small Swift helper) or local Whisper
+  (open-source, free — only hosted APIs cost money).
+- Shazam-style fingerprinting does **not** help here: it identifies
+  recordings, not live performances.
+- Needs a clean board/vocal feed, not a room mic; expect about a second of
+  listening lag; ad-libs can fool it. First real test: assist mode on a
+  Sunday.
