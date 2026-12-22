@@ -1,1 +1,30 @@
-{"artist_token":"Artist","hide_after_polls":2,"message_name":"Now Playing","poll_seconds":5,"propresenter_host":"127.0.0.1","propresenter_port":50001,"spotify_client_id":"from your Spotify developer app","spotify_client_secret":"from your Spotify developer app","title_token":"Title"}
+{
+  # Now Playing Bridge configuration.
+  # Copy this file to config.json and fill in the values.
+  # Lines starting with # are comments; the bridge ignores them, so you
+  # can keep these notes in your copy. (A JSON-aware editor may flag the
+  # # lines -- that is fine.)
+
+  # Spotify developer app (README, one-time setup step 1).
+  "spotify_client_id": "from your Spotify developer app",
+  "spotify_client_secret": "from your Spotify developer app",
+
+  # ProPresenter (Preferences -> Network); the port differs per machine.
+  "propresenter_host": "127.0.0.1",
+  "propresenter_port": 50001,
+
+  # The Message the bridge fills in. The names must match the Message and
+  # its tokens exactly in ProPresenter (--setup-message can create them
+  # for you). "message_theme" is only used by --setup-message: name the
+  # theme to attach, or leave it empty to use the only theme (or to be
+  # asked when there are several).
+  "message_name": "Now Playing",
+  "title_token": "Title",
+  "artist_token": "Artist",
+  "message_theme": "",
+
+  # Timing: "poll_seconds" is how often Spotify is checked; the overlay
+  # hides about "hide_after_polls" x "poll_seconds" after music stops.
+  "poll_seconds": 5,
+  "hide_after_polls": 2
+}
