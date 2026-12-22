@@ -41,3 +41,6 @@ jobs:
       - name: Smoke test (clean error when config is missing)
         run: >-
           python -c "import subprocess, sys; r = subprocess.run([sys.executable, 'now_playing_bridge.py', '--test'], capture_output=True, text=True); assert r.returncode != 0 and 'config.json not found' in r.stderr and 'Traceback' not in r.stderr + r.stdout, r.stderr + r.stdout; print('clean missing-config error, exit', r.returncode)"
+
+      - name: Unit tests
+        run: python -m unittest discover
