@@ -1,0 +1,43 @@
+name: Now Playing Bridge CI
+
+on:
+  push:
+    paths:
+      - "now-playing-bridge/**"
+      - ".github/workflows/now-playing-bridge.yml"
+  pull_request:
+    paths:
+      - "now-playing-bridge/**"
+      - ".github/workflows/now-playing-bridge.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: now-playing-bridge
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.9", "3.12", "3.14"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Syntax check
+        run: python -m py_compile now_playing_bridge.py
+
+      - name: Smoke test (clean error when config is missing)
+        run: >-
+          python -c "import subprocess, sys; r = subprocess.run([sys.executable, 'now_playing_bridge.py', '--test'], capture_output=True, text=True); assert r.returncode != 0 and 'config.json not found' in r.stderr and 'Traceback' not in r.stderr + r.stdout, r.stderr + r.stdout; print('clean missing-config error, exit', r.returncode)"
