@@ -44,9 +44,14 @@ branches).
   agreement, producing a reviewed "You" version as a second arrangement.
   Does not talk to ProPresenter.
 
-Each `dev/*` branch carries that tool's code, its own README, and a
-branch-level `CLAUDE.md` with the tool's design decisions, current state,
-and next steps. Read it before touching that tool.
+Each `dev/*` branch carries that tool's code in its own folder
+(`slide-copilot/`, `now-playing-bridge/`, `parent-call-bridge/`,
+`pronoun-converter/`): the tool's `README.md`, its script, its config
+example and sample files, its tests, and its `CLAUDE.md` with the tool's
+design decisions, current state, and next steps — read it before touching
+that tool. The repository root holds the umbrella `README.md`, this file,
+`PLANNING.md`, and `.gitignore`; each tool's CI lives in
+`.github/workflows/<tool>.yml`, scoped to that tool's folder.
 
 ## Status snapshot (2026-12-22)
 

@@ -1,0 +1,15 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Local configs and credentials (copy from the *.example files)
+config.json
+parent-call-config.json
+.spotify_token.json
+
+# Runtime artifacts
+ci-demo-report.md
+parent-call.log
+
+# macOS
+.DS_Store
